@@ -1,0 +1,15 @@
+Coloca aqui los archivos de audio con estos nombres exactos (mp3, ogg o wav):
+
+VOCALES BREVES: a, i, ri, li, u
+VOCALES LARGAS / COMPUESTAS: aa, ii, rii, uu, e, o, ai, au
+AYOGAVAHAH: anusvara, visarga
+
+KA-VARGA: ka, kha, ga, gha, nga
+CA-VARGA: ca, cha, ja, jha, nya
+TA-VARGA (cerebral): tta, ttha, dda, ddha, nna
+TA-VARGA (dental): ta, tha, da, dha, na
+PA-VARGA: pa, pha, ba, bha, ma
+
+A-VARGIYA: ya, ra, la, va, sha, ssa, sa, ha
+
+Ejemplo: audio/ka.mp3, audio/aa.mp3, audio/visarga.mp3

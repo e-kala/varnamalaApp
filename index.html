@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Varṇamālā · Alfabeto sánscrito interactivo</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Sanskrit:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0a0a;
+    --bg-panel:#151313;
+    --bg-cell:#1c1918;
+    --line:#3a3230;
+    --ink:#f3ede6;
+    --ink-dim:#9c9188;
+    --coral:#e2735a;
+    --coral-soft:#c9614b;
+    --gold:#e8b34f;
+    --ring: 0 0 0 1px var(--line);
+  }
+  *{box-sizing:border-box;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding-bottom:4rem;
+  }
+  .deva{font-family:'Tiro Devanagari Sanskrit',serif;}
+  .iast{font-family:'JetBrains Mono',monospace;}
+
+  header.hero{
+    border-bottom:1px solid var(--line);
+    padding:2.25rem 1rem 1.75rem;
+    background:
+      radial-gradient(ellipse 60% 80% at 15% 0%, rgba(226,115,90,.10), transparent 60%),
+      var(--bg);
+  }
+  .eyebrow{
+    color:var(--coral);
+    font-family:'JetBrains Mono',monospace;
+    letter-spacing:.14em;
+    font-size:.72rem;
+    text-transform:uppercase;
+  }
+  h1.title{
+    font-family:'Tiro Devanagari Sanskrit',serif;
+    font-style:italic;
+    font-size:clamp(1.8rem,4vw,2.6rem);
+    margin:.2rem 0 .1rem;
+    color:var(--ink);
+  }
+  .subtitle{color:var(--ink-dim);font-size:.95rem;max-width:46rem;}
+
+  /* --- Panel de filtros de sistemas de escritura --- */
+  .controls{
+    border-bottom:1px solid var(--line);
+    padding:.85rem 1rem 1rem;
+    display:flex; flex-direction:column; gap:.65rem;
+    background:var(--bg-panel);
+  }
+  .controls-row{display:flex; flex-wrap:wrap; align-items:center; gap:.6rem;}
+  .controls-label{
+    font-family:'JetBrains Mono',monospace; font-size:.7rem; text-transform:uppercase;
+    letter-spacing:.1em; color:var(--ink-dim); flex:0 0 auto;
+  }
+  .script-toggles{display:flex; flex-wrap:wrap; gap:.4rem;}
+  .script-chip{position:relative;}
+  .script-chip input{position:absolute; opacity:0; width:0; height:0;}
+  .script-chip label{
+    display:inline-block; padding:.3rem .7rem; border:1px solid var(--line); border-radius:999px;
+    font-size:.78rem; color:var(--ink-dim); cursor:pointer; transition:all .15s ease; user-select:none;
+  }
+  .script-chip input:checked + label{
+    border-color:var(--coral); color:var(--ink); background:rgba(226,115,90,.12);
+  }
+  .script-chip label:hover{border-color:var(--coral-soft);}
+  .script-chip input:focus-visible + label{outline:2px solid var(--gold); outline-offset:2px;}
+  .switch-label{
+    display:flex; align-items:center; gap:.5rem; font-size:.82rem; color:var(--ink-dim); cursor:pointer;
+  }
+  .switch-label input{width:2.1rem; height:1.15rem; accent-color:var(--coral); cursor:pointer;}
+  .quick-btns{display:flex; flex-wrap:wrap; gap:.4rem; margin-left:auto;}
+  .quick-btn{
+    background:transparent; border:1px solid var(--line); color:var(--ink-dim);
+    border-radius:6px; padding:.28rem .6rem; font-size:.72rem; cursor:pointer;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .quick-btn:hover{border-color:var(--coral-soft); color:var(--ink);}
+
+  /* --- Resonance stage: the signature element --- */
+  .stage{
+    position:sticky; top:0; z-index:20;
+    background:rgba(11,10,10,.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    padding:.85rem 1rem;
+    display:flex; align-items:center; gap:1rem;
+    min-height:78px;
+  }
+  .stage-ring{
+    position:relative;
+    width:56px;height:56px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    flex:0 0 auto;
+  }
+  .stage-ring::before,.stage-ring::after{
+    content:"";
+    position:absolute; inset:0;
+    border-radius:50%;
+    border:1px solid var(--coral);
+    opacity:0;
+  }
+  .stage-ring.playing::before{animation:ripple 1.1s ease-out;}
+  .stage-ring.playing::after{animation:ripple 1.1s ease-out .25s;}
+  @keyframes ripple{
+    0%{opacity:.75; transform:scale(1);}
+    100%{opacity:0; transform:scale(2.15);}
+  }
+  .stage-glyph{font-size:1.6rem; color:var(--coral);}
+  .stage-text .stage-value{font-size:1.05rem;color:var(--ink);}
+  .stage-text .stage-value .sec-sep{color:var(--ink-dim); font-size:.85em;}
+  .stage-text .stage-hint{font-size:.78rem;color:var(--ink-dim);}
+  .stage-empty{color:var(--ink-dim); font-size:.85rem;}
+
+  section{padding:1.75rem 1rem 0;}
+  h2.section-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.78rem;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    color:var(--coral);
+    border-bottom:1px solid var(--line);
+    padding-bottom:.5rem;
+    margin-bottom:1rem;
+  }
+  h2.section-title small{color:var(--ink-dim); text-transform:none; letter-spacing:0; font-family:'Inter',sans-serif;}
+
+  .letter-btn{
+    position:relative;
+    width:100%;
+    background:var(--bg-cell);
+    border:1px solid var(--line);
+    color:var(--ink);
+    border-radius:10px;
+    padding:.6rem .3rem .5rem;
+    display:flex; flex-direction:column; align-items:center; gap:.15rem;
+    transition:border-color .15s ease, transform .1s ease, background .15s ease;
+    cursor:pointer;
+  }
+  .letter-btn .glyph-primary{font-size:1.55rem; line-height:1;}
+  .letter-btn .glyph-primary.iast{font-weight:700;}
+  .letter-btn .glyph-secondary{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+    gap:.25rem; margin-top:.1rem;
+  }
+  .letter-btn .sec-item{font-size:.78rem; color:var(--ink-dim);}
+  .letter-btn .sec-item.deva{font-size:.95rem;}
+  .letter-btn .sec-sep{color:var(--line); font-size:.7rem;}
+  .letter-btn:hover{border-color:var(--coral-soft); transform:translateY(-2px);}
+  .letter-btn:active{transform:translateY(0);}
+  .letter-btn.is-playing{border-color:var(--coral); background:#241a17;}
+  .letter-btn.no-audio::after{
+    content:"·";
+    position:absolute; top:2px; right:8px;
+    color:var(--gold);
+    font-size:1.3rem;
+    line-height:1;
+  }
+  .letter-btn:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+  .grid-5{display:grid; grid-template-columns:repeat(5,1fr); gap:.5rem;}
+  .grid-8{display:grid; grid-template-columns:repeat(8,1fr); gap:.5rem;}
+  @media (max-width:700px){
+    .grid-8{grid-template-columns:repeat(4,1fr);}
+  }
+
+  .varga-row{
+    display:grid;
+    grid-template-columns: 130px repeat(5,1fr) 90px;
+    gap:.5rem;
+    align-items:stretch;
+    margin-bottom:.5rem;
+  }
+  .varga-label{
+    display:flex; flex-direction:column; justify-content:center;
+    font-size:.78rem; color:var(--ink-dim);
+    border-right:1px solid var(--line);
+    padding-right:.6rem;
+  }
+  .varga-label b{color:var(--ink); font-weight:600; display:block;}
+  @media (max-width:820px){
+    .varga-row{grid-template-columns:90px repeat(5,minmax(0,1fr));}
+    .varga-label b{font-size:.85rem;}
+    .ungrouped-col{display:none;}
+  }
+
+  .class-head{
+    font-size:.68rem; color:var(--ink-dim); text-align:center;
+    text-transform:uppercase; letter-spacing:.06em; margin-bottom:.35rem;
+  }
+  .footnote{
+    color:var(--ink-dim); font-size:.82rem; margin-top:2rem;
+    border-top:1px solid var(--line); padding-top:1rem;
+  }
+  .footnote code{color:var(--gold); background:transparent;}
+  #toast-container{z-index:60;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow">Varṇamālā · वर्णमाला</div>
+  <h1 class="title">Alfabeto extendido para sánscrito</h1>
+  <p class="subtitle">Toca cualquier sonido para escuchar su pronunciación. Cada letra está lista para recibir su grabación de voz.</p>
+</header>
+
+<div class="controls" id="controls">
+  <div class="controls-row">
+    <span class="controls-label">Sistemas visibles</span>
+    <div class="script-toggles" id="scriptToggles"></div>
+  </div>
+  <div class="controls-row">
+    <label class="switch-label">
+      <input type="checkbox" id="invertEmphasis">
+      Invertir énfasis <span class="d-none d-sm-inline">(letra latina grande, devanāgarī pequeño y gris)</span>
+    </label>
+    <div class="quick-btns">
+      <button type="button" class="quick-btn" data-preset="latin">Solo alfabeto latino</button>
+      <button type="button" class="quick-btn" data-preset="deva">Solo devanāgarī</button>
+      <button type="button" class="quick-btn" data-preset="all">Todos</button>
+    </div>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="stage-ring" id="stageRing"><span class="stage-glyph deva" id="stageGlyph">॰</span></div>
+  <div class="stage-text">
+    <div class="stage-value" id="stageIast">Selecciona un sonido</div>
+    <div class="stage-hint" id="stageHint">Aquí aparecerá lo que estés escuchando</div>
+  </div>
+</div>
+
+<section>
+  <h2 class="section-title">hrasva svarāḥ <small>— vocales breves</small></h2>
+  <div class="grid-5 mb-3" id="vowelsShort"></div>
+  <h2 class="section-title">dīrgha-svarāḥ <small>— vocales y v. compuestas largas</small></h2>
+  <div class="grid-8" id="vowelsLong"></div>
+</section>
+
+<section>
+  <h2 class="section-title">ayogavāhāḥ <small>— sonidos dinámicos</small></h2>
+  <div class="row g-2" style="max-width:280px;">
+    <div class="col-6" id="ayogavahaSlot"></div>
+  </div>
+</section>
+
+<section>
+  <h2 class="section-title">vyañjanāni <small>— consonantes agrupadas por varga</small></h2>
+  <div class="d-none d-md-grid varga-row" style="margin-bottom:.75rem;">
+    <div></div>
+    <div class="class-head">1ª clase<br>a-ghoṣāḥ</div>
+    <div class="class-head">2ª clase<br>a-ghoṣāḥ</div>
+    <div class="class-head">3ª clase<br>ghoṣāḥ</div>
+    <div class="class-head">4ª clase<br>ghoṣāḥ</div>
+    <div class="class-head">5ª clase<br>ghoṣāḥ (nasal)</div>
+    <div class="class-head">a-vargīya</div>
+  </div>
+  <div id="vargaRows"></div>
+</section>
+
+<section>
+  <h2 class="section-title">a-vargīya vyañjanāni <small>— semivocales, sibilantes y aspiración pura</small></h2>
+  <div class="grid-8" id="ungroupedGrid"></div>
+</section>
+
+<div class="container-fluid">
+  <p class="footnote">
+    <b>Para quien grabe las voces:</b> guarda cada archivo en la carpeta <code>audio/</code> con el nombre exacto indicado
+    debajo de cada letra (por ejemplo <code>audio/ka.mp3</code>, <code>audio/aa.mp3</code>). Formatos aceptados: mp3, ogg o wav.
+    Mientras un sonido no tenga grabación, el botón queda marcado con un punto dorado y mostrará un aviso al tocarlo.
+  </p>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-container">
+  <div id="mainToast" class="toast align-items-center text-bg-dark border-secondary" role="alert">
+    <div class="d-flex">
+      <div class="toast-body" id="toastBody">—</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ---------- Sistemas de escritura disponibles ----------
+   deva    = devanāgarī
+   iastP   = IAST tal como lo usa Śrīla Prabhupāda en sus libros (anusvāra ṁ)
+   iastStd = IAST académico/ISO estándar (anusvāra ṃ)
+   hk      = Harvard-Kyoto (ASCII)
+*/
+const SCRIPTS = [
+  {id:"deva",    label:"Devanāgarī",         field:"deva",    font:"deva"},
+  {id:"iastP",   label:"IAST (Prabhupāda)",  field:"iastP",   font:"iast"},
+  {id:"iastStd", label:"IAST (académico)",   field:"iastStd", font:"iast"},
+  {id:"hk",      label:"Harvard-Kyoto",      field:"hk",      font:"iast"},
+];
+const DEFAULT_ACTIVE = ["deva","iastP"];
+
+/* ---------- Datos: cada sonido = { key (nombre de archivo), deva, iastP, iastStd, hk } ---------- */
+const VOWELS_SHORT = [
+  {key:"a",  deva:"अ", iastP:"a", iastStd:"a", hk:"a"},
+  {key:"i",  deva:"इ", iastP:"i", iastStd:"i", hk:"i"},
+  {key:"ri", deva:"ऋ", iastP:"ṛ", iastStd:"ṛ", hk:"R"},
+  {key:"li", deva:"ऌ", iastP:"ḷ", iastStd:"ḷ", hk:"lR"},
+  {key:"u",  deva:"उ", iastP:"u", iastStd:"u", hk:"u"},
+];
+const VOWELS_LONG = [
+  {key:"aa", deva:"आ", iastP:"ā",  iastStd:"ā",  hk:"A"},
+  {key:"ii", deva:"ई", iastP:"ī",  iastStd:"ī",  hk:"I"},
+  {key:"rii",deva:"ॠ", iastP:"ṝ",  iastStd:"ṝ",  hk:"RR"},
+  {key:"uu", deva:"ऊ", iastP:"ū",  iastStd:"ū",  hk:"U"},
+  {key:"e",  deva:"ए", iastP:"e",  iastStd:"e",  hk:"e"},
+  {key:"o",  deva:"ओ", iastP:"o",  iastStd:"o",  hk:"o"},
+  {key:"ai", deva:"ऐ", iastP:"ai", iastStd:"ai", hk:"ai"},
+  {key:"au", deva:"औ", iastP:"au", iastStd:"au", hk:"au"},
+];
+const AYOGAVAHA = [
+  {key:"anusvara", deva:"ं", iastP:"ṁ", iastStd:"ṃ", hk:"M"},
+  {key:"visarga",  deva:"ः", iastP:"ḥ", iastStd:"ḥ", hk:"H"},
+];
+/* Cada varga: [1a clase, 2a clase, 3a clase, 4a clase, 5a clase(nasal)] */
+const VARGAS = [
+  {label:"ka-varga", sub:"guturales (kaṇṭhya)", sounds:[
+    {key:"ka", deva:"क", iastP:"k",  iastStd:"k",  hk:"k"},
+    {key:"kha",deva:"ख", iastP:"kh", iastStd:"kh", hk:"kh"},
+    {key:"ga", deva:"ग", iastP:"g",  iastStd:"g",  hk:"g"},
+    {key:"gha",deva:"घ", iastP:"gh", iastStd:"gh", hk:"gh"},
+    {key:"nga",deva:"ङ", iastP:"ṅ",  iastStd:"ṅ",  hk:"G"},
+  ]},
+  {label:"ca-varga", sub:"palatales (tālavya)", sounds:[
+    {key:"ca", deva:"च", iastP:"c",  iastStd:"c",  hk:"c"},
+    {key:"cha",deva:"छ", iastP:"ch", iastStd:"ch", hk:"ch"},
+    {key:"ja", deva:"ज", iastP:"j",  iastStd:"j",  hk:"j"},
+    {key:"jha",deva:"झ", iastP:"jh", iastStd:"jh", hk:"jh"},
+    {key:"nya",deva:"ञ", iastP:"ñ",  iastStd:"ñ",  hk:"J"},
+  ]},
+  {label:"ṭa-varga", sub:"cerebrales (mūrdhanya)", sounds:[
+    {key:"tta", deva:"ट", iastP:"ṭ",  iastStd:"ṭ",  hk:"T"},
+    {key:"ttha",deva:"ठ", iastP:"ṭh", iastStd:"ṭh", hk:"Th"},
+    {key:"dda", deva:"ड", iastP:"ḍ",  iastStd:"ḍ",  hk:"D"},
+    {key:"ddha",deva:"ढ", iastP:"ḍh", iastStd:"ḍh", hk:"Dh"},
+    {key:"nna", deva:"ण", iastP:"ṇ",  iastStd:"ṇ",  hk:"N"},
+  ]},
+  {label:"ta-varga", sub:"dentales (dantya)", sounds:[
+    {key:"ta", deva:"त", iastP:"t",  iastStd:"t",  hk:"t"},
+    {key:"tha",deva:"थ", iastP:"th", iastStd:"th", hk:"th"},
+    {key:"da", deva:"द", iastP:"d",  iastStd:"d",  hk:"d"},
+    {key:"dha",deva:"ध", iastP:"dh", iastStd:"dh", hk:"dh"},
+    {key:"na", deva:"न", iastP:"n",  iastStd:"n",  hk:"n"},
+  ]},
+  {label:"pa-varga", sub:"labiales (oṣṭhya)", sounds:[
+    {key:"pa", deva:"प", iastP:"p",  iastStd:"p",  hk:"p"},
+    {key:"pha",deva:"फ", iastP:"ph", iastStd:"ph", hk:"ph"},
+    {key:"ba", deva:"ब", iastP:"b",  iastStd:"b",  hk:"b"},
+    {key:"bha",deva:"भ", iastP:"bh", iastStd:"bh", hk:"bh"},
+    {key:"ma", deva:"म", iastP:"m",  iastStd:"m",  hk:"m"},
+  ]},
+];
+/* Columna a-vargīya que acompaña a las filas 1-3 en el chart original (semivocales/sibilantes) */
+const UNGROUPED_SIDE = [
+  {key:"ya", deva:"य", iastP:"y", iastStd:"y", hk:"y"},
+  {key:"ra", deva:"र", iastP:"r", iastStd:"r", hk:"r"},
+  {key:"la", deva:"ल", iastP:"l", iastStd:"l", hk:"l"},
+  {key:"va", deva:"व", iastP:"v", iastStd:"v", hk:"v"},
+  {key:"sha",deva:"श", iastP:"ś", iastStd:"ś", hk:"z"},
+  {key:"ssa",deva:"ष", iastP:"ṣ", iastStd:"ṣ", hk:"S"},
+  {key:"sa", deva:"स", iastP:"s", iastStd:"s", hk:"s"},
+  {key:"ha", deva:"ह", iastP:"h", iastStd:"h", hk:"h"},
+];
+
+/* ---------- Preferencias de sistemas visibles ---------- */
+function loadState(key, fallback){
+  try{
+    const raw = localStorage.getItem("varnamala_"+key);
+    if(raw===null) return fallback;
+    return JSON.parse(raw);
+  }catch(e){ return fallback; }
+}
+function saveState(key, value){
+  try{ localStorage.setItem("varnamala_"+key, JSON.stringify(value)); }catch(e){}
+}
+
+let activeScripts = loadState("scripts", DEFAULT_ACTIVE).filter(id => SCRIPTS.some(s=>s.id===id));
+if(activeScripts.length===0) activeScripts = [...DEFAULT_ACTIVE];
+let invertEmphasis = loadState("invert", false);
+
+function orderedActiveScripts(){
+  return SCRIPTS.filter(s => activeScripts.includes(s.id));
+}
+
+function resolvePrimarySecondary(){
+  const ordered = orderedActiveScripts();
+  let primary;
+  if(invertEmphasis){
+    primary = ordered.find(s => s.id !== "deva") || ordered[0];
+  }else{
+    primary = ordered.find(s => s.id === "deva") || ordered[0];
+  }
+  const secondary = ordered.filter(s => s.id !== primary.id);
+  return {primary, secondary};
+}
+
+function renderSecondarySpans(sound, scripts){
+  return scripts.map(sc =>
+    `<span class="${sc.font} sec-item" title="${sc.label}">${sound[sc.field]}</span>`
+  ).join('<span class="sec-sep">·</span>');
+}
+
+/* ---------- Reproducción ---------- */
+const audioCache = {};
+let currentBtn = null;
+
+function getAudio(key){
+  if(!audioCache[key]) audioCache[key] = new Audio(`audio/${key}.mp3`);
+  return audioCache[key];
+}
+
+function showToast(msg){
+  const body = document.getElementById("toastBody");
+  body.textContent = msg;
+  const toast = bootstrap.Toast.getOrCreateInstance(document.getElementById("mainToast"), {delay:2200});
+  toast.show();
+}
+
+function playSound(sound, btn, primary, secondary){
+  const stageRing = document.getElementById("stageRing");
+  const stageGlyph = document.getElementById("stageGlyph");
+  const stageIast = document.getElementById("stageIast");
+  const stageHint = document.getElementById("stageHint");
+
+  stageGlyph.className = "stage-glyph " + primary.font;
+  stageGlyph.textContent = sound[primary.field];
+  stageIast.innerHTML = secondary.length
+    ? renderSecondarySpans(sound, secondary)
+    : sound[primary.field];
+
+  if(currentBtn) currentBtn.classList.remove("is-playing");
+  btn.classList.add("is-playing");
+  currentBtn = btn;
+
+  const audio = getAudio(sound.key);
+  audio.currentTime = 0;
+  stageRing.classList.remove("playing");
+  void stageRing.offsetWidth; // reinicia la animación
+  stageRing.classList.add("playing");
+
+  audio.play().then(()=>{
+    stageHint.textContent = `Reproduciendo audio/${sound.key}.mp3`;
+  }).catch(()=>{
+    stageHint.textContent = `Sin grabación todavía (audio/${sound.key}.mp3)`;
+    showToast(`Aún no hay grabación para "${sound[primary.field]}". Falta el archivo audio/${sound.key}.mp3`);
+  });
+
+  audio.onended = ()=> btn.classList.remove("is-playing");
+}
+
+/* ---------- Construcción de botones ---------- */
+function makeButton(sound){
+  const {primary, secondary} = resolvePrimarySecondary();
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "letter-btn";
+  btn.setAttribute("aria-label", `Reproducir pronunciación de ${sound[primary.field]}`);
+
+  let html = `<span class="${primary.font} glyph-primary">${sound[primary.field]}</span>`;
+  if(secondary.length){
+    html += `<span class="glyph-secondary">${renderSecondarySpans(sound, secondary)}</span>`;
+  }
+  btn.innerHTML = html;
+  btn.addEventListener("click", ()=> playSound(sound, btn, primary, secondary));
+
+  // Marca visualmente si el archivo aún no existe (comprobación silenciosa)
+  const probe = new Audio(`audio/${sound.key}.mp3`);
+  probe.addEventListener("error", ()=> btn.classList.add("no-audio"), {once:true});
+
+  return btn;
+}
+
+function fillGrid(containerId, sounds){
+  const el = document.getElementById(containerId);
+  el.innerHTML = "";
+  sounds.forEach(s => el.appendChild(makeButton(s)));
+}
+
+/* Filas de vargas, replicando la tabla original (5 clases + columna a-vargīya opcional en desktop) */
+function buildVargaRows(){
+  const vargaRowsEl = document.getElementById("vargaRows");
+  vargaRowsEl.innerHTML = "";
+  VARGAS.forEach((varga, idx)=>{
+    const row = document.createElement("div");
+    row.className = "varga-row";
+
+    const label = document.createElement("div");
+    label.className = "varga-label";
+    label.innerHTML = `<b>${varga.label}</b>${varga.sub}`;
+    row.appendChild(label);
+
+    varga.sounds.forEach(s => row.appendChild(makeButton(s)));
+
+    // Columna lateral a-vargīya: solo se muestra una vez, alineada con las primeras filas (como en el chart original)
+    const side = document.createElement("div");
+    side.className = "ungrouped-col";
+    if(UNGROUPED_SIDE[idx]){
+      side.appendChild(makeButton(UNGROUPED_SIDE[idx]));
+    }
+    row.appendChild(side);
+
+    vargaRowsEl.appendChild(row);
+  });
+}
+
+function buildAll(){
+  fillGrid("vowelsShort", VOWELS_SHORT);
+  fillGrid("vowelsLong", VOWELS_LONG);
+  fillGrid("ayogavahaSlot", AYOGAVAHA);
+  fillGrid("ungroupedGrid", UNGROUPED_SIDE);
+  buildVargaRows();
+}
+
+/* ---------- Panel de control: sistemas visibles + énfasis ---------- */
+function renderScriptToggles(){
+  const wrap = document.getElementById("scriptToggles");
+  wrap.innerHTML = "";
+  SCRIPTS.forEach(s=>{
+    const chip = document.createElement("div");
+    chip.className = "script-chip";
+    const id = "chip-"+s.id;
+    chip.innerHTML = `<input type="checkbox" id="${id}" ${activeScripts.includes(s.id)?"checked":""}><label for="${id}">${s.label}</label>`;
+    const input = chip.querySelector("input");
+    input.addEventListener("change", ()=>{
+      let next = input.checked
+        ? [...new Set([...activeScripts, s.id])]
+        : activeScripts.filter(x => x !== s.id);
+      if(next.length===0){
+        input.checked = true;
+        showToast("Debe quedar al menos un sistema visible.");
+        return;
+      }
+      activeScripts = next;
+      saveState("scripts", activeScripts);
+      buildAll();
+    });
+    wrap.appendChild(chip);
+  });
+}
+
+document.getElementById("invertEmphasis").checked = invertEmphasis;
+document.getElementById("invertEmphasis").addEventListener("change", (e)=>{
+  invertEmphasis = e.target.checked;
+  saveState("invert", invertEmphasis);
+  buildAll();
+});
+
+document.querySelectorAll(".quick-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const preset = btn.dataset.preset;
+    if(preset === "latin"){
+      const withoutDeva = activeScripts.filter(id => id !== "deva");
+      activeScripts = withoutDeva.length ? withoutDeva : ["iastP"];
+    }else if(preset === "deva"){
+      activeScripts = ["deva"];
+    }else if(preset === "all"){
+      activeScripts = SCRIPTS.map(s => s.id);
+    }
+    saveState("scripts", activeScripts);
+    renderScriptToggles();
+    buildAll();
+  });
+});
+
+renderScriptToggles();
+buildAll();
+</script>
+</body>
+</html>
